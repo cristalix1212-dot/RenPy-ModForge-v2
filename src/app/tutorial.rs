@@ -1,4 +1,6 @@
-use eframe::egui::{self, RichText};
+use eframe::egui::{
+    self, vec2, Color32, Margin, RichText, Rounding, Stroke,
+};
 
 use crate::theme::{display_family, AppTheme};
 use crate::widgets::controls;
@@ -47,12 +49,47 @@ pub(super) fn show(ctx: &egui::Context, app: &mut App, theme: &AppTheme) {
     let (title, body) = STEPS[step];
     let mut close = false;
 
-    egui::Window::new("🎓 Обучение")
+    egui::Window::new("Обучение")
         .id(egui::Id::new("tutorial_window"))
+        .title_bar(false)
         .collapsible(false)
         .resizable(false)
-        .default_width(520.0)
+        .anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0))
+        .default_width(560.0)
+        .frame(
+            egui::Frame::none()
+                .fill(theme.panel_color())
+                .stroke(Stroke::new(1.0_f32, theme.border_color()))
+                .rounding(Rounding::same(12.0))
+                .inner_margin(Margin::same(18.0))
+                .shadow(egui::epaint::Shadow {
+                    offset: vec2(0.0, 12.0),
+                    blur: 32.0,
+                    spread: 0.0,
+                    color: Color32::from_black_alpha(130),
+                }),
+        )
         .show(ctx, |ui| {
+            ui.set_width(540.0);
+            ui.visuals_mut().override_text_color = Some(theme.text_color());
+            ui.visuals_mut().extreme_bg_color = theme.input_color();
+            ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
+
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("🎓").size(21.0));
+                ui.label(
+                    RichText::new("Обучение")
+                        .family(display_family())
+                        .size(20.0)
+                        .color(theme.text_color()),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if controls::toolbar_button(ui, "Закрыть", theme, true).clicked() {
+                        close = true;
+                    }
+                });
+            });
+            ui.add_space(2.0);
             ui.label(
                 RichText::new(format!("Шаг {} из {}", step + 1, STEPS.len()))
                     .size(10.0)
@@ -63,20 +100,30 @@ pub(super) fn show(ctx: &egui::Context, app: &mut App, theme: &AppTheme) {
                     .desired_width(ui.available_width())
                     .fill(theme.accent_color()),
             );
-            ui.add_space(8.0);
+            ui.add_space(4.0);
             ui.label(
                 RichText::new(title)
                     .family(display_family())
-                    .size(20.0)
-                    .color(theme.text_color()),
+                    .size(22.0)
+                    .color(theme.accent_color()),
             );
+
+            egui::Frame::none()
+                .fill(theme.input_color())
+                .rounding(Rounding::same(8.0))
+                .inner_margin(Margin::same(14.0))
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.add(
+                        egui::Label::new(
+                            RichText::new(body)
+                                .size(12.5)
+                                .color(theme.text_color()),
+                        )
+                        .wrap(),
+                    );
+                });
             ui.add_space(4.0);
-            ui.label(
-                RichText::new(body)
-                    .size(12.0)
-                    .color(theme.text_color()),
-            );
-            ui.add_space(12.0);
 
             ui.horizontal(|ui| {
                 if step > 0 && controls::toolbar_button(ui, "← Назад", theme, true).clicked() {
@@ -89,9 +136,13 @@ pub(super) fn show(ctx: &egui::Context, app: &mut App, theme: &AppTheme) {
                 } else if controls::primary_button(ui, "Начать работу", theme, true).clicked() {
                     close = true;
                 }
-                if controls::toolbar_button(ui, "Закрыть", theme, true).clicked() {
-                    close = true;
-                }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(
+                        RichText::new("F1 — открыть обучение")
+                            .size(9.5)
+                            .color(theme.muted_color()),
+                    );
+                });
             });
         });
 
