@@ -1,5 +1,7 @@
 # RenPy ModForge
 
+**Репозиторий:** https://github.com/cristalix1212-dot/RenPy-ModForge-v2
+
 Визуальный конструктор Ren'Py-новелл на Rust + egui. Без Electron, без браузера, без Ren'Py SDK для редактирования.
 
 ## Возможности
