@@ -1,0 +1,11 @@
+/target/
+/renpy-test/
+/renpy-sdk/
+/renpy-sdk.zip
+*.exe
+*.zip
+theme.json
+*.modforge.bak
+/saves/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,466 @@
+{
+  "name": "Тестовая новелла «Маяк»",
+  "version": "1.0",
+  "theme": {
+    "canvas_bg": [
+      11,
+      13,
+      18,
+      255
+    ],
+    "panel_bg": [
+      17,
+      21,
+      29,
+      255
+    ],
+    "button_bg": [
+      26,
+      32,
+      44,
+      255
+    ],
+    "input_bg": [
+      15,
+      19,
+      26,
+      255
+    ],
+    "text": [
+      235,
+      240,
+      248,
+      255
+    ],
+    "text_muted": [
+      125,
+      134,
+      148,
+      255
+    ],
+    "accent": [
+      124,
+      58,
+      237,
+      255
+    ],
+    "button_radius": 6.0
+  },
+  "characters": [
+    {
+      "id": "e",
+      "name": "Эйлин",
+      "color": [
+        255,
+        204,
+        0,
+        255
+      ],
+      "sprites": [
+        "eileen smile",
+        "eileen angry"
+      ]
+    },
+    {
+      "id": "m",
+      "name": "Мира",
+      "color": [
+        130,
+        180,
+        255,
+        255
+      ],
+      "sprites": []
+    }
+  ],
+  "assets": [
+    {
+      "name": "bg forest",
+      "kind": "Background",
+      "path": "images/bg_forest.png"
+    },
+    {
+      "name": "bg city",
+      "kind": "Background",
+      "path": "images/bg_city.png"
+    },
+    {
+      "name": "eileen smile",
+      "kind": "Sprite",
+      "path": "images/eileen_smile.png"
+    },
+    {
+      "name": "eileen angry",
+      "kind": "Sprite",
+      "path": "images/eileen_angry.png"
+    },
+    {
+      "name": "theme",
+      "kind": "Audio",
+      "path": "audio/theme.wav"
+    },
+    {
+      "name": "drama",
+      "kind": "Audio",
+      "path": "audio/drama.wav"
+    },
+    {
+      "name": "main",
+      "kind": "Font",
+      "path": "fonts/main.ttf"
+    }
+  ],
+  "steps": [
+    {
+      "kind": "Background",
+      "asset": "bg forest",
+      "transition": "Fade",
+      "duration": 0.8
+    },
+    {
+      "kind": "Music",
+      "asset": "theme",
+      "looped": true
+    },
+    {
+      "kind": "Sprite",
+      "asset": "eileen smile",
+      "x": 660,
+      "y": 250,
+      "scale": 0.72,
+      "zorder": 10,
+      "transition": "linear"
+    },
+    {
+      "kind": "Say",
+      "character_id": "e",
+      "text": "Ты слышишь, как ветер шумит между сосен."
+    },
+    {
+      "kind": "Choice",
+      "prompt": "Что взять с собой?",
+      "options": [
+        {
+          "text": "Взять фонарь",
+          "set_var": [
+            "has_lantern",
+            1
+          ]
+        },
+        {
+          "text": "Идти налегке",
+          "set_var": [
+            "has_lantern",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Variable",
+      "name": "score",
+      "op": "Set",
+      "value": 0
+    },
+    {
+      "kind": "Variable",
+      "name": "score",
+      "op": "Add",
+      "value": 1
+    },
+    {
+      "kind": "Condition",
+      "var": "has_lantern",
+      "cmp": "Eq",
+      "value": 1,
+      "then_branch": [
+        {
+          "kind": "Say",
+          "character_id": "e",
+          "text": "Фонарь теплится в руке. Ты готов."
+        }
+      ],
+      "else_branch": [
+        {
+          "kind": "Say",
+          "character_id": "e",
+          "text": "Ты идёшь в темноту без света."
+        }
+      ]
+    },
+    {
+      "kind": "Raw",
+      "code": "$ persistent.test_novel = True"
+    },
+    {
+      "kind": "Sprite",
+      "asset": "eileen angry",
+      "x": 560,
+      "y": 225,
+      "scale": 0.75,
+      "zorder": 12,
+      "transition": "linear"
+    },
+    {
+      "kind": "Screamer",
+      "effect": "hpunch"
+    },
+    {
+      "kind": "Say",
+      "character_id": "e",
+      "text": "Позади раздаётся резкий звук."
+    },
+    {
+      "kind": "Random",
+      "chance": 50,
+      "then_branch": [
+        {
+          "kind": "Say",
+          "character_id": "e",
+          "text": "Ты успеваешь обернуться."
+        },
+        {
+          "kind": "Screamer",
+          "effect": "vpunch"
+        }
+      ],
+      "else_branch": [
+        {
+          "kind": "Say",
+          "character_id": "e",
+          "text": "Тень проскальзывает мимо."
+        }
+      ]
+    },
+    {
+      "kind": "Background",
+      "asset": "bg city",
+      "transition": "Dissolve",
+      "duration": 1.0
+    },
+    {
+      "kind": "Music",
+      "asset": "drama",
+      "looped": false
+    },
+    {
+      "kind": "Say",
+      "character_id": "e",
+      "text": "Впереди — город, которого не было на карте."
+    },
+    {
+      "kind": "Choice",
+      "prompt": "Куда идти?",
+      "options": [
+        {
+          "text": "К маяку",
+          "set_var": [
+            "route",
+            1
+          ]
+        },
+        {
+          "text": "В переулки",
+          "set_var": [
+            "route",
+            2
+          ]
+        },
+        {
+          "text": "Остаться",
+          "set_var": [
+            "route",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Condition",
+      "var": "route",
+      "cmp": "Eq",
+      "value": 1,
+      "then_branch": [
+        {
+          "kind": "Say",
+          "character_id": "e",
+          "text": "Маяк зовёт тебя."
+        },
+        {
+          "kind": "Raw",
+          "code": "$ renpy.notify('Маяк найден')"
+        }
+      ],
+      "else_branch": [
+        {
+          "kind": "Say",
+          "character_id": "e",
+          "text": "Ты выбираешь другой путь."
+        }
+      ]
+    },
+    {
+      "kind": "Random",
+      "chance": 70,
+      "then_branch": [
+        {
+          "kind": "Say",
+          "character_id": "e",
+          "text": "На пути встречается старый знакомый."
+        }
+      ],
+      "else_branch": [
+        {
+          "kind": "Say",
+          "character_id": "e",
+          "text": "Улицы пусты."
+        }
+      ]
+    },
+    {
+      "kind": "Variable",
+      "name": "score",
+      "op": "Sub",
+      "value": 1
+    },
+    {
+      "kind": "StopMusic"
+    },
+    {
+      "kind": "Background",
+      "asset": "bg forest",
+      "transition": "Dissolve",
+      "duration": 0.5
+    },
+    {
+      "kind": "Sprite",
+      "asset": "eileen smile",
+      "x": 700,
+      "y": 260,
+      "scale": 0.7,
+      "zorder": 11,
+      "transition": "linear"
+    },
+    {
+      "kind": "Say",
+      "character_id": "e",
+      "text": "Ты возвращаешься к началу."
+    },
+    {
+      "kind": "Choice",
+      "prompt": "Финал?",
+      "options": [
+        {
+          "text": "Да",
+          "set_var": [
+            "ending",
+            1
+          ]
+        },
+        {
+          "text": "Ещё раз",
+          "set_var": [
+            "ending",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "StopMusic"
+    },
+    {
+      "kind": "Raw",
+      "code": "# Финальный технический комментарий"
+    },
+    {
+      "kind": "Say",
+      "character_id": "e",
+      "text": "Конец первой версии."
+    }
+  ],
+  "gui": {
+    "main_menu_buttons": [
+      {
+        "label": "Начать",
+        "action": "Start",
+        "x": 760,
+        "y": 430,
+        "w": 400,
+        "h": 56,
+        "color": [
+          26,
+          32,
+          44,
+          235
+        ]
+      },
+      {
+        "label": "Загрузить",
+        "action": "Load",
+        "x": 760,
+        "y": 502,
+        "w": 400,
+        "h": 56,
+        "color": [
+          26,
+          32,
+          44,
+          235
+        ]
+      },
+      {
+        "label": "Настройки",
+        "action": "Prefs",
+        "x": 760,
+        "y": 574,
+        "w": 400,
+        "h": 56,
+        "color": [
+          26,
+          32,
+          44,
+          235
+        ]
+      },
+      {
+        "label": "Выход",
+        "action": "Quit",
+        "x": 760,
+        "y": 646,
+        "w": 400,
+        "h": 56,
+        "color": [
+          26,
+          32,
+          44,
+          235
+        ]
+      }
+    ],
+    "say_window": {
+      "x": 100,
+      "y": 800,
+      "w": 1720,
+      "h": 220,
+      "color": [
+        10,
+        12,
+        18,
+        220
+      ],
+      "text_color": [
+        235,
+        240,
+        248,
+        255
+      ],
+      "font_size": 24
+    },
+    "quick_menu": {
+      "enabled": true,
+      "x": 1600,
+      "y": 1040
+    }
+  }
+}
