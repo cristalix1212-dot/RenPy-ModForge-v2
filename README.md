@@ -38,17 +38,114 @@
 
 Откройте приложение → «Открыть» → `examples/test_novel.modforge` → «▶ Играть».
 
-## Сборка
+## Как собрать `.exe` на Windows
 
-Нужны Rust 1.76+ и GNU-тулчейн для Windows (MinGW) для `ring`/`rodio`.
+Готового `.exe` в репозитории нет специально:
+
+- он больше лимита GitHub в 100 МБ;
+- `.gitignore` исключает `*.exe` и `target/`;
+- собранный файл — артефакт, а не исходник.
+
+Сборка проверена на Windows 10/11 x64. Нужны **Rust 1.76+** и C/C++-тулчейн для
+нативных зависимостей (`ring`, `cpal`/`rodio`).
+
+### 1. Установить Rust
+
+Скачай и запусти [rustup-init.exe](https://rustup.rs/), либо:
+
+```powershell
+winget install Rustlang.Rustup
+```
+
+После установки открой **новый** терминал и проверь:
+
+```powershell
+rustc --version
+cargo --version
+```
+
+### 2. Установить C/C++-тулчейн
+
+Вариант A — MSVC (рекомендуется rustup по умолчанию):
+
+1. Установи [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
+2. Отметь workload **«Разработка классических приложений на C++»**.
+3. Убедись, что активен MSVC-тулчейн:
+
+```powershell
+rustup default stable-x86_64-pc-windows-msvc
+```
+
+Вариант B — MinGW-w64 (именно так собирался этот релиз):
+
+1. Установи MinGW-w64, например через [MSYS2](https://www.msys2.org/).
+2. Добавь папку с `gcc.exe` в `PATH`.
+3. Активируй GNU-тулчейн Rust:
+
+```powershell
+rustup default stable-x86_64-pc-windows-gnu
+```
+
+Проверка:
+
+```powershell
+gcc --version
+```
+
+### 3. Скачать и собрать
+
+```powershell
+git clone https://github.com/cristalix1212-dot/RenPy-ModForge-v2.git
+cd RenPy-ModForge-v2
+cargo build --release
+```
+
+Первая сборка скачивает зависимости и может занять 10–30 минут.
+
+Готовый файл:
+
+```text
+target\release\renpy-modforge.exe
+```
+
+### 4. Скопировать в удобное место
+
+```powershell
+Copy-Item .\target\release\renpy-modforge.exe .\RenPy-ModForge-v2.exe
+```
+
+Или одной командой через готовый скрипт:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+Скрипт соберёт release, скопирует `.exe` в корень проекта и выведет SHA-256.
+
+### Отладочная сборка
+
+```powershell
+cargo build
+```
+
+Файл будет в `target\debug\renpy-modforge.exe`. Он больше и медленнее release,
+но собирается быстрее.
+
+### Проверки
 
 ```powershell
 cargo check --all-targets
 cargo test --all-targets
-cargo build
 ```
 
-Готовый файл: `target/debug/renpy-modforge.exe`.
+Ren'Py SDK для сборки и запуска **не нужен**. SDK нужен только для проверки
+сгенерированного `.rpy` через `renpy.exe <project> lint`.
+
+### Если нужен готовый файл без сборки
+
+Скачивай его из раздела **Releases**:
+
+`https://github.com/cristalix1212-dot/RenPy-ModForge-v2/releases`
 
 ## Импорт Ren'Py
 
