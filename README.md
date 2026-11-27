@@ -38,6 +38,16 @@
 
 Откройте приложение → «Открыть» → `examples/test_novel.modforge` → «▶ Играть».
 
+## Короткая философская новелла
+
+**«Комната невыбранных дверей»** — готовая игра на ~10 минут:
+
+- `examples/philosophical_novel.modforge` — проект;
+- `examples/philosophical_novel_assets/` — фоны, спрайты, музыка и шрифт;
+- `examples/philosophical_novel_README.md` — инструкция и описание.
+
+Откройте приложение → «Открыть» → `examples/philosophical_novel.modforge` → «▶ Играть».
+
 ## Как собрать `.exe` на Windows
 
 Готового `.exe` в репозитории нет специально:
