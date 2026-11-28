@@ -1,8 +1,6 @@
 mod steps;
 
-use eframe::egui::{
-    self, vec2, Margin, RichText, Rounding, Stroke, Ui,
-};
+use eframe::egui::{self, vec2, Margin, RichText, Rounding, Stroke, Ui};
 
 use crate::editor::{Editor, Selection};
 use crate::model::AssetKind;
@@ -52,11 +50,7 @@ pub fn show(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme) {
             ui.add_space(12.0);
             if let Some(status) = editor.status.clone() {
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(
-                        RichText::new(status)
-                            .size(9.8)
-                            .color(theme.muted_color()),
-                    );
+                    ui.label(RichText::new(status).size(9.8).color(theme.muted_color()));
                     if ui.small_button("×").clicked() {
                         editor.status = None;
                     }
@@ -88,15 +82,8 @@ fn assets_section(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme) {
     .id_salt("assets_section")
     .default_open(true)
     .show(ui, |ui| {
-        if controls::sidebar_button(
-            ui,
-            "▣",
-            "Загрузить фон",
-            "PNG · JPG · WEBP",
-            theme,
-            true,
-        )
-        .clicked()
+        if controls::sidebar_button(ui, "▣", "Загрузить фон", "PNG · JPG · WEBP", theme, true)
+            .clicked()
         {
             import_kind = Some(AssetKind::Background);
         }
@@ -127,15 +114,7 @@ fn assets_section(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme) {
             import_kind = Some(AssetKind::Audio);
         }
         ui.add_space(4.0);
-        if controls::sidebar_button(
-            ui,
-            "Ag",
-            "Загрузить шрифт",
-            "TTF · OTF",
-            theme,
-            true,
-        )
-        .clicked()
+        if controls::sidebar_button(ui, "Ag", "Загрузить шрифт", "TTF · OTF", theme, true).clicked()
         {
             import_kind = Some(AssetKind::Font);
         }
@@ -185,11 +164,7 @@ fn assets_section(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme) {
                 });
             }
             if count == 0 {
-                ui.label(
-                    RichText::new("—")
-                        .size(10.0)
-                        .color(theme.muted_color()),
-                );
+                ui.label(RichText::new("—").size(10.0).color(theme.muted_color()));
             }
         }
     });
@@ -232,10 +207,8 @@ fn characters_section(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme) {
             let selected = editor.selection == Selection::Character(index);
             ui.horizontal(|ui| {
                 let color = AppTheme::rgba(character.color);
-                let (rect, _) =
-                    ui.allocate_exact_size(vec2(8.0, 16.0), egui::Sense::hover());
-                ui.painter()
-                    .rect_filled(rect, Rounding::same(2.0), color);
+                let (rect, _) = ui.allocate_exact_size(vec2(8.0, 16.0), egui::Sense::hover());
+                ui.painter().rect_filled(rect, Rounding::same(2.0), color);
                 if ui
                     .selectable_label(
                         selected,

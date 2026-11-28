@@ -1,6 +1,4 @@
-use eframe::egui::{
-    self, pos2, vec2, Align2, FontId, Rect, Rounding, Sense, Stroke, Ui,
-};
+use eframe::egui::{self, pos2, vec2, Align2, FontId, Rect, Rounding, Sense, Stroke, Ui};
 
 use crate::editor::{Editor, Selection};
 use crate::theme::{display_family, with_alpha};
@@ -85,10 +83,8 @@ pub(super) fn main_menu(ui: &mut Ui, editor: &mut Editor, canvas: Rect, scale: f
         if response.dragged() {
             let delta = response.drag_delta() / scale.max(0.001);
             if let Some(button) = editor.project.gui.main_menu_buttons.get_mut(index) {
-                button.x =
-                    (button.x + delta.x).clamp(0.0, (1920.0 - button.w).max(0.0));
-                button.y =
-                    (button.y + delta.y).clamp(0.0, (1080.0 - button.h).max(0.0));
+                button.x = (button.x + delta.x).clamp(0.0, (1920.0 - button.w).max(0.0));
+                button.y = (button.y + delta.y).clamp(0.0, (1080.0 - button.h).max(0.0));
             }
             editor.selection = Selection::MenuButton(index);
         }
@@ -133,10 +129,7 @@ pub(super) fn dialogue(ui: &mut Ui, editor: &mut Editor, canvas: Rect, scale: f3
             say_rect.left_top() + vec2(28.0 * scale, 18.0 * scale),
             Align2::LEFT_TOP,
             "Персонаж",
-            FontId::new(
-                (say.font_size + 4.0).max(10.0) * scale,
-                display_family(),
-            ),
+            FontId::new((say.font_size + 4.0).max(10.0) * scale, display_family()),
             theme.accent_color(),
         );
         painter.text(
@@ -172,15 +165,8 @@ pub(super) fn dialogue(ui: &mut Ui, editor: &mut Editor, canvas: Rect, scale: f3
     }
 
     if quick.enabled {
-        let quick_rect = design_rect(
-            canvas,
-            quick.x,
-            quick.y,
-            500.0,
-            32.0,
-            scale,
-        )
-        .intersect(canvas);
+        let quick_rect =
+            design_rect(canvas, quick.x, quick.y, 500.0, 32.0, scale).intersect(canvas);
         if quick_rect.width() > 2.0 && quick_rect.height() > 2.0 {
             painter.rect(
                 quick_rect,
@@ -208,10 +194,10 @@ pub(super) fn dialogue(ui: &mut Ui, editor: &mut Editor, canvas: Rect, scale: f3
             }
             if response.dragged() {
                 let delta = response.drag_delta() / scale.max(0.001);
-                editor.project.gui.quick_menu.x = (editor.project.gui.quick_menu.x + delta.x)
-                    .clamp(0.0, 1420.0);
-                editor.project.gui.quick_menu.y = (editor.project.gui.quick_menu.y + delta.y)
-                    .clamp(0.0, 1048.0);
+                editor.project.gui.quick_menu.x =
+                    (editor.project.gui.quick_menu.x + delta.x).clamp(0.0, 1420.0);
+                editor.project.gui.quick_menu.y =
+                    (editor.project.gui.quick_menu.y + delta.y).clamp(0.0, 1048.0);
                 editor.selection = Selection::QuickMenu;
             }
         }

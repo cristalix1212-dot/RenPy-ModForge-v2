@@ -204,10 +204,7 @@ pub fn step_summary(step: &Step) -> String {
     match step {
         Step::Background { asset, .. } => format!("Фон · {asset}"),
         Step::Sprite { asset, .. } => format!("Спрайт · {asset}"),
-        Step::Say {
-            character_id,
-            text,
-        } => {
+        Step::Say { character_id, text } => {
             let speaker = if character_id.is_empty() {
                 "Рассказчик"
             } else {
@@ -224,7 +221,9 @@ pub fn step_summary(step: &Step) -> String {
             };
             format!("Переменная · {name} {op} {value}")
         }
-        Step::Condition { var, cmp, value, .. } => {
+        Step::Condition {
+            var, cmp, value, ..
+        } => {
             let cmp = match cmp {
                 CmpOp::Eq => "==",
                 CmpOp::Ne => "!=",

@@ -205,17 +205,16 @@ impl AppTheme {
             style.spacing.item_spacing = vec2(8.0, 7.0);
             style.spacing.button_padding = vec2(12.0, 7.0);
             style.spacing.interact_size.y = 28.0;
-            style.text_styles.insert(
-                TextStyle::Heading,
-                FontId::new(21.0, display_family()),
-            );
-            style.text_styles.insert(
-                TextStyle::Body,
-                FontId::new(14.0, FontFamily::Proportional),
-            );
             style
                 .text_styles
-                .insert(TextStyle::Button, FontId::new(13.5, FontFamily::Proportional));
+                .insert(TextStyle::Heading, FontId::new(21.0, display_family()));
+            style
+                .text_styles
+                .insert(TextStyle::Body, FontId::new(14.0, FontFamily::Proportional));
+            style.text_styles.insert(
+                TextStyle::Button,
+                FontId::new(13.5, FontFamily::Proportional),
+            );
             style.text_styles.insert(
                 TextStyle::Small,
                 FontId::new(11.5, FontFamily::Proportional),
@@ -418,7 +417,9 @@ pub fn theme_window(
                     }
                     None => {
                         ui.add_enabled(false, egui::Button::new("Применить тему проекта"))
-                            .on_disabled_hover_text("Тема проекта появится после открытия .modforge");
+                            .on_disabled_hover_text(
+                                "Тема проекта появится после открытия .modforge",
+                            );
                     }
                 }
             });
@@ -508,7 +509,10 @@ fn preset_card(ui: &mut Ui, name: &str, preset: &AppTheme, selected: bool) -> Re
         ];
         for (index, color) in swatches.into_iter().enumerate() {
             let swatch = egui::Rect::from_min_size(
-                pos2(rect.left() + 10.0 + index as f32 * 18.0, rect.bottom() - 22.0),
+                pos2(
+                    rect.left() + 10.0 + index as f32 * 18.0,
+                    rect.bottom() - 22.0,
+                ),
                 vec2(13.0, 12.0),
             );
             painter.rect(

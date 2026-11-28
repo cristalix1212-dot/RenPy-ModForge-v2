@@ -26,8 +26,7 @@ impl Player {
         };
         let json = serde_json::to_string_pretty(&data)
             .map_err(|err| format!("Не удалось сериализовать сохранение: {err}"))?;
-        fs::write(&path, json)
-            .map_err(|err| format!("Не удалось записать слот {slot}: {err}"))?;
+        fs::write(&path, json).map_err(|err| format!("Не удалось записать слот {slot}: {err}"))?;
         self.status = Some(format!("Слот {slot} сохранён"));
         Ok(())
     }
@@ -39,8 +38,8 @@ impl Player {
         let path = slot_path(slot).ok_or_else(|| "Не найдена папка приложения".to_owned())?;
         let raw = fs::read_to_string(&path)
             .map_err(|err| format!("Не удалось прочитать слот {slot}: {err}"))?;
-        let data: SaveSlot = serde_json::from_str(&raw)
-            .map_err(|err| format!("Слот {slot} повреждён: {err}"))?;
+        let data: SaveSlot =
+            serde_json::from_str(&raw).map_err(|err| format!("Слот {slot} повреждён: {err}"))?;
 
         self.variables = data.variables;
         self.pc = data.step_index;

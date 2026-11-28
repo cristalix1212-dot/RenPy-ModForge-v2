@@ -34,9 +34,12 @@ pub(super) fn show(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme) {
     .default_open(true)
     .show(ui, |ui| {
         ui.label(
-            RichText::new(format!("Сценарий · {} шагов", count_steps(&editor.project.steps)))
-                .size(10.0)
-                .color(theme.muted_color()),
+            RichText::new(format!(
+                "Сценарий · {} шагов",
+                count_steps(&editor.project.steps)
+            ))
+            .size(10.0)
+            .color(theme.muted_color()),
         );
         ui.add_space(6.0);
         ui.label(
@@ -184,7 +187,7 @@ pub(super) fn show(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme) {
         editor.pending_add = Some(target);
     }
 }
-  struct StepRow {
+struct StepRow {
     path: StepPath,
     depth: usize,
     branch: Option<&'static str>,
@@ -259,7 +262,7 @@ fn flatten_steps(
         }
     }
 }
-  pub(super) fn count_steps(steps: &[Step]) -> usize {
+pub(super) fn count_steps(steps: &[Step]) -> usize {
     steps
         .iter()
         .map(|step| {

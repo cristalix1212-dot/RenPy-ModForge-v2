@@ -1,15 +1,11 @@
-use eframe::egui::{
-    self, pos2, vec2, Align2, Color32, FontId, Rect, Rounding, Sense, Ui,
-};
+use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, Rounding, Sense, Ui};
 
 use crate::editor::{AddTarget, Editor, Selection, StepPath};
 use crate::model::{AssetKind, Step};
 use crate::theme::{display_family, AppTheme};
 use crate::widgets::controls;
 
-use super::{
-    design_rect, draw_missing, draw_selected, rgba, DESIGN_HEIGHT, DESIGN_WIDTH,
-};
+use super::{design_rect, draw_missing, draw_selected, rgba, DESIGN_HEIGHT, DESIGN_WIDTH};
 
 struct BackgroundVisual {
     name: String,
@@ -27,12 +23,7 @@ struct SpriteVisual {
     texture: Option<egui::TextureHandle>,
 }
 
-pub(super) fn show(
-    ui: &mut Ui,
-    editor: &mut Editor,
-    canvas: Rect,
-    canvas_scale: f32,
-) {
+pub(super) fn show(ui: &mut Ui, editor: &mut Editor, canvas: Rect, canvas_scale: f32) {
     let preview = editor.project.theme.clone();
     let cutoff = match &editor.selection {
         Selection::Step(path) if path.0.len() == 1 => path.0[0].index,
@@ -165,7 +156,10 @@ pub(super) fn show(
             .as_ref()
             .map(|texture| {
                 let size = texture.size_vec2();
-                (size.x * sprite.scale.max(0.01), size.y * sprite.scale.max(0.01))
+                (
+                    size.x * sprite.scale.max(0.01),
+                    size.y * sprite.scale.max(0.01),
+                )
             })
             .unwrap_or((260.0, 360.0));
         let full_rect = design_rect(canvas, sprite.x, sprite.y, width, height, canvas_scale);
@@ -266,10 +260,7 @@ fn draw_cover(
     painter.text(
         pos2(canvas.center().x, title_y + 27.0),
         Align2::CENTER_CENTER,
-        format!(
-            "{} · начните с фона и первого шага",
-            editor.project_name()
-        ),
+        format!("{} · начните с фона и первого шага", editor.project_name()),
         FontId::new(10.5, egui::FontFamily::Proportional),
         theme.muted_color(),
     );
@@ -297,14 +288,7 @@ fn draw_cover(
     {
         editor.start_import(ui.ctx(), AssetKind::Background);
     }
-    if controls::button_at(
-        ui,
-        step_rect,
-        "+ Первый шаг",
-        theme,
-        controls::Kind::Normal,
-    )
-    .clicked()
+    if controls::button_at(ui, step_rect, "+ Первый шаг", theme, controls::Kind::Normal).clicked()
     {
         editor.pending_add = Some(AddTarget::Root);
     }

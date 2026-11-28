@@ -1,6 +1,4 @@
-use eframe::egui::{
-    self, vec2, Color32, Margin, RichText, Rounding, Stroke,
-};
+use eframe::egui::{self, vec2, Color32, Margin, RichText, Rounding, Stroke};
 
 use crate::theme::{display_family, AppTheme};
 use crate::widgets::controls;
@@ -115,25 +113,23 @@ pub(super) fn show(ctx: &egui::Context, app: &mut App, theme: &AppTheme) {
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.add(
-                        egui::Label::new(
-                            RichText::new(body)
-                                .size(12.5)
-                                .color(theme.text_color()),
-                        )
-                        .wrap(),
+                        egui::Label::new(RichText::new(body).size(12.5).color(theme.text_color()))
+                            .wrap(),
                     );
                 });
             ui.add_space(4.0);
 
             ui.horizontal(|ui| {
-                if step > 0 && controls::toolbar_button(ui, "← Назад", theme, true).clicked() {
+                if step > 0 && controls::toolbar_button(ui, "← Назад", theme, true).clicked()
+                {
                     app.tutorial_step -= 1;
                 }
                 if step + 1 < STEPS.len() {
                     if controls::primary_button(ui, "Далее →", theme, true).clicked() {
                         app.tutorial_step += 1;
                     }
-                } else if controls::primary_button(ui, "Начать работу", theme, true).clicked() {
+                } else if controls::primary_button(ui, "Начать работу", theme, true).clicked()
+                {
                     close = true;
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

@@ -56,7 +56,9 @@ pub(super) fn generate(project: &Project, _assets: &AssetPlan) -> String {
     ));
 
     out.push_str("style quick_hbox is hbox:\n    spacing 8\n\n");
-    out.push_str("style quick_button is button:\n    background None\n    xpadding 8\n    ypadding 4\n\n");
+    out.push_str(
+        "style quick_button is button:\n    background None\n    xpadding 8\n    ypadding 4\n\n",
+    );
     out.push_str(&format!(
         "style quick_button_text is button_text:\n    size {}\n    color {}\n    hover_color {}\n\n",
         number(project.gui.say_window.font_size.max(10.0) * 0.7),
@@ -75,8 +77,12 @@ pub(super) fn generate(project: &Project, _assets: &AssetPlan) -> String {
     ));
 
     out.push_str("screen say(who, what):\n");
-    out.push_str("    window:\n        style \"say_window\"\n        vbox:\n            spacing 6\n");
-    out.push_str("            if who is not None:\n                text who id \"who\" style \"say_who\"\n");
+    out.push_str(
+        "    window:\n        style \"say_window\"\n        vbox:\n            spacing 6\n",
+    );
+    out.push_str(
+        "            if who is not None:\n                text who id \"who\" style \"say_who\"\n",
+    );
     out.push_str("            text what id \"what\" style \"say_dialogue\"\n");
     if quick.enabled {
         out.push_str("    use quick_menu\n");
@@ -172,7 +178,9 @@ fn emit_game_menu(out: &mut String, canvas: &str) {
         "    add Solid({}) xysize (1920, 1080)\n",
         quote(canvas)
     ));
-    out.push_str("    frame:\n        style \"game_menu_frame\"\n        vbox:\n            spacing 16\n");
+    out.push_str(
+        "    frame:\n        style \"game_menu_frame\"\n        vbox:\n            spacing 16\n",
+    );
     out.push_str("            text title style \"game_menu_title\"\n");
     out.push_str("            textbutton _(\"Назад\") action Return() text_size 18\n");
     out.push_str("            transclude\n\n");

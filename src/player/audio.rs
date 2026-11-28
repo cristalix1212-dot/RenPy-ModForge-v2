@@ -53,9 +53,9 @@ impl AudioEngine {
             .handle
             .as_ref()
             .ok_or_else(|| "Аудиоустройство недоступно".to_owned())?;
-        let sink = Sink::try_new(handle).map_err(|err| format!("Не удалось создать аудиопоток: {err}"))?;
-        let file = File::open(path)
-            .map_err(|err| format!("Не удалось открыть аудио: {err}"))?;
+        let sink =
+            Sink::try_new(handle).map_err(|err| format!("Не удалось создать аудиопоток: {err}"))?;
+        let file = File::open(path).map_err(|err| format!("Не удалось открыть аудио: {err}"))?;
         let decoder = Decoder::new(BufReader::new(file))
             .map_err(|err| format!("Не удалось декодировать аудио: {err}"))?;
 

@@ -1,6 +1,4 @@
-use crate::model::{
-    Character, ChoiceOption, CmpOp, Project, Step,
-};
+use crate::model::{Character, ChoiceOption, CmpOp, Project, Step};
 
 use super::{AudioEngine, Phase, Player};
 
@@ -53,10 +51,8 @@ fn project() -> Project {
 #[test]
 fn plays_example_novel_to_end() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let (project, sources) = crate::io::load_project(
-        &root.join("examples/test_novel.modforge"),
-    )
-    .expect("example project");
+    let (project, sources) = crate::io::load_project(&root.join("examples/test_novel.modforge"))
+        .expect("example project");
     let mut audio = AudioEngine::new();
     let mut player = Player::new(project, sources);
     player.start(&mut audio);

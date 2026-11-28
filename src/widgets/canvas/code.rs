@@ -1,6 +1,4 @@
-use eframe::egui::{
-    self, vec2, Margin, RichText, Rounding, ScrollArea, Stroke, TextEdit, Ui,
-};
+use eframe::egui::{self, vec2, Margin, RichText, Rounding, ScrollArea, Stroke, TextEdit, Ui};
 
 use crate::editor::{CodeTab, Editor};
 use crate::generator;
@@ -11,11 +9,8 @@ pub(super) fn show(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme) {
 
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(3.0, 13.0), egui::Sense::hover());
-        ui.painter().rect_filled(
-            rect,
-            Rounding::same(1.5),
-            theme.accent_color(),
-        );
+        ui.painter()
+            .rect_filled(rect, Rounding::same(1.5), theme.accent_color());
         ui.label(
             RichText::new("СГЕНЕРИРОВАННЫЙ КОД")
                 .family(display_family())

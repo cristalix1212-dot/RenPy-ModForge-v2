@@ -1,6 +1,5 @@
 use eframe::egui::{
-    self, pos2, vec2, Align2, Color32, FontId, Response, Rounding, Sense, Stroke,
-    Ui,
+    self, pos2, vec2, Align2, Color32, FontId, Response, Rounding, Sense, Stroke, Ui,
 };
 
 use crate::theme::{blend, with_alpha, AppTheme};
@@ -13,12 +12,7 @@ pub enum Kind {
     Danger,
 }
 
-pub fn toolbar_button(
-    ui: &mut Ui,
-    label: &str,
-    theme: &AppTheme,
-    enabled: bool,
-) -> Response {
+pub fn toolbar_button(ui: &mut Ui, label: &str, theme: &AppTheme, enabled: bool) -> Response {
     let font = FontId::new(12.0, egui::FontFamily::Proportional);
     let width = text_width(ui, label, &font) + 24.0;
     let (rect, response) = ui.allocate_exact_size(vec2(width, 30.0), sense(enabled));
@@ -54,12 +48,7 @@ pub fn danger_button(ui: &mut Ui, label: &str, theme: &AppTheme) -> Response {
     response
 }
 
-pub fn primary_button(
-    ui: &mut Ui,
-    label: &str,
-    theme: &AppTheme,
-    enabled: bool,
-) -> Response {
+pub fn primary_button(ui: &mut Ui, label: &str, theme: &AppTheme, enabled: bool) -> Response {
     let font = FontId::new(12.0, egui::FontFamily::Proportional);
     let width = text_width(ui, label, &font) + 26.0;
     let (rect, response) = ui.allocate_exact_size(vec2(width, 32.0), sense(enabled));
@@ -85,10 +74,7 @@ pub fn sidebar_button(
     theme: &AppTheme,
     enabled: bool,
 ) -> Response {
-    let (rect, response) = ui.allocate_exact_size(
-        vec2(ui.available_width(), 44.0),
-        sense(enabled),
-    );
+    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 44.0), sense(enabled));
     paint(
         ui,
         rect,
@@ -112,13 +98,7 @@ pub fn sidebar_button(
     response
 }
 
-pub fn step_button(
-    ui: &mut Ui,
-    icon: &str,
-    label: &str,
-    theme: &AppTheme,
-    width: f32,
-) -> Response {
+pub fn step_button(ui: &mut Ui, icon: &str, label: &str, theme: &AppTheme, width: f32) -> Response {
     let (rect, response) = ui.allocate_exact_size(vec2(width, 36.0), sense(true));
     paint(
         ui,
@@ -134,12 +114,7 @@ pub fn step_button(
     response
 }
 
-pub fn tab_button(
-    ui: &mut Ui,
-    label: &str,
-    selected: bool,
-    theme: &AppTheme,
-) -> Response {
+pub fn tab_button(ui: &mut Ui, label: &str, selected: bool, theme: &AppTheme) -> Response {
     let font = FontId::new(12.0, egui::FontFamily::Proportional);
     let width = text_width(ui, label, &font) + 18.0;
     let (rect, response) = ui.allocate_exact_size(vec2(width, 33.0), Sense::click());
@@ -268,23 +243,17 @@ fn paint(
         }
     };
 
-    ui.painter().rect(
-        rect,
-        radius,
-        fill,
-        stroke,
-    );
+    ui.painter().rect(rect, radius, fill, stroke);
 
-    let icon_width = if icon.is_empty() {
-        0.0
-    } else {
-        20.0
-    };
+    let icon_width = if icon.is_empty() { 0.0 } else { 20.0 };
     let text_left = rect.left() + 13.0 + icon_width;
 
     if !icon.is_empty() {
         let icon_rect = egui::Rect::from_min_size(
-            pos2(rect.left() + 12.0, rect.top() + (rect.height() - 22.0) / 2.0),
+            pos2(
+                rect.left() + 12.0,
+                rect.top() + (rect.height() - 22.0) / 2.0,
+            ),
             vec2(20.0, 22.0),
         );
         ui.painter().rect_filled(

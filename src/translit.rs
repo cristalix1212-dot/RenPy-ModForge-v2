@@ -142,9 +142,7 @@ impl AssetPlan {
     }
 
     pub fn by_name(&self, name: &str) -> Option<&PlannedAsset> {
-        self.assets
-            .iter()
-            .find(|asset| asset.original_name == name)
+        self.assets.iter().find(|asset| asset.original_name == name)
     }
 
     pub fn first_of_kind(&self, kind: &AssetKind) -> Option<&PlannedAsset> {

@@ -1,9 +1,7 @@
 mod objects;
 mod steps;
 
-use eframe::egui::{
-    self, vec2, Margin, RichText, Rounding, Sense, Stroke, Ui,
-};
+use eframe::egui::{self, vec2, Margin, RichText, Rounding, Sense, Stroke, Ui};
 
 use crate::editor::{AddTarget, Editor, Selection};
 use crate::theme::{display_family, with_alpha, AppTheme};
@@ -48,16 +46,21 @@ pub fn show(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme) {
 fn overview(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme) {
     let step_count = count_steps(&editor.project.steps);
     if step_count == 0 {
-        card(ui, theme, "Проект пуст, добавьте шаг", |ui| {
-            ui.label(
-                RichText::new("Начните с фона, затем добавьте персонажа и реплику.")
-                    .size(10.2)
-                    .color(theme.muted_color()),
-            );
-            if ui.button("+ Первый шаг").clicked() {
-                editor.pending_add = Some(AddTarget::Root);
-            }
-        });
+        card(
+            ui,
+            theme,
+            "Проект пуст, добавьте шаг",
+            |ui| {
+                ui.label(
+                    RichText::new("Начните с фона, затем добавьте персонажа и реплику.")
+                        .size(10.2)
+                        .color(theme.muted_color()),
+                );
+                if ui.button("+ Первый шаг").clicked() {
+                    editor.pending_add = Some(AddTarget::Root);
+                }
+            },
+        );
         ui.add_space(10.0);
     }
 
@@ -76,14 +79,13 @@ fn overview(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme) {
                 ("Шагов", step_count.to_string()),
                 ("Ассетов", editor.project.assets.len().to_string()),
                 ("Персонажей", editor.project.characters.len().to_string()),
-                ("Кнопок меню", editor.project.gui.main_menu_buttons.len().to_string()),
+                (
+                    "Кнопок меню",
+                    editor.project.gui.main_menu_buttons.len().to_string(),
+                ),
             ] {
                 ui.label(RichText::new(label).size(10.5).color(theme.muted_color()));
-                ui.label(
-                    RichText::new(value)
-                        .size(11.5)
-                        .color(theme.text_color()),
-                );
+                ui.label(RichText::new(value).size(11.5).color(theme.text_color()));
                 ui.end_row();
             }
         });
@@ -109,15 +111,7 @@ fn overview(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme) {
         editor.selection = Selection::SayWindow;
     }
     ui.add_space(4.0);
-    if controls::sidebar_button(
-        ui,
-        "≡",
-        "Quick menu",
-        "Быстрые кнопки",
-        theme,
-        true,
-    )
-    .clicked()
+    if controls::sidebar_button(ui, "≡", "Quick menu", "Быстрые кнопки", theme, true).clicked()
     {
         editor.selection = Selection::QuickMenu;
     }
@@ -156,12 +150,7 @@ fn overview(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme) {
     );
 }
 
-pub(super) fn card(
-    ui: &mut Ui,
-    theme: &AppTheme,
-    title: &str,
-    add: impl FnOnce(&mut Ui),
-) {
+pub(super) fn card(ui: &mut Ui, theme: &AppTheme, title: &str, add: impl FnOnce(&mut Ui)) {
     egui::Frame::none()
         .fill(theme.input_color())
         .rounding(Rounding::same(theme.button_radius + 1.0))

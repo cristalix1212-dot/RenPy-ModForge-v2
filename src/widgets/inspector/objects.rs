@@ -1,6 +1,4 @@
-use eframe::egui::{
-    self, vec2, ComboBox, DragValue, RichText, Sense, TextEdit, Ui,
-};
+use eframe::egui::{self, vec2, ComboBox, DragValue, RichText, Sense, TextEdit, Ui};
 
 use crate::editor::Editor;
 use crate::model::{AssetKind, QuickMenuStyle, SayWindowStyle};
@@ -143,19 +141,8 @@ pub(super) fn asset(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme, index: u
     }
 }
 
-pub(super) fn menu_button(
-    ui: &mut Ui,
-    editor: &mut Editor,
-    theme: &AppTheme,
-    index: usize,
-) {
-    let Some(mut value) = editor
-        .project
-        .gui
-        .main_menu_buttons
-        .get(index)
-        .cloned()
-    else {
+pub(super) fn menu_button(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme, index: usize) {
+    let Some(mut value) = editor.project.gui.main_menu_buttons.get(index).cloned() else {
         editor.selection = crate::editor::Selection::None;
         return;
     };
@@ -184,10 +171,7 @@ pub(super) fn menu_button(
         }
     });
     changed |= ui
-        .add(
-            TextEdit::singleline(&mut value.action)
-                .desired_width(f32::INFINITY),
-        )
+        .add(TextEdit::singleline(&mut value.action).desired_width(f32::INFINITY))
         .changed();
     hint(
         ui,
@@ -226,14 +210,7 @@ pub(super) fn say_window(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme) {
     changed |= drag_f32(ui, "Высота", &mut value.h, 40.0..=1080.0, 1.0, theme);
     changed |= color_field(ui, "Фон окна", &mut value.color, theme);
     changed |= color_field(ui, "Цвет текста", &mut value.text_color, theme);
-    changed |= drag_f32(
-        ui,
-        "Кегль",
-        &mut value.font_size,
-        8.0..=64.0,
-        1.0,
-        theme,
-    );
+    changed |= drag_f32(ui, "Кегль", &mut value.font_size, 8.0..=64.0, 1.0, theme);
 
     ui.add_space(10.0);
     ui.separator();
@@ -253,7 +230,9 @@ pub(super) fn quick_menu(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme) {
     ui.add_space(8.0);
 
     let mut changed = false;
-    changed |= ui.checkbox(&mut value.enabled, "Показывать quick menu").changed();
+    changed |= ui
+        .checkbox(&mut value.enabled, "Показывать quick menu")
+        .changed();
     changed |= drag_f32(ui, "X", &mut value.x, 0.0..=1920.0, 1.0, theme);
     changed |= drag_f32(ui, "Y", &mut value.y, 0.0..=1080.0, 1.0, theme);
     hint(
@@ -301,11 +280,8 @@ pub(super) fn project_settings(ui: &mut Ui, editor: &mut Editor, theme: &AppThem
             project_theme.text,
         ] {
             let (rect, _) = ui.allocate_exact_size(vec2(34.0, 24.0), Sense::hover());
-            ui.painter().rect_filled(
-                rect,
-                theme.button_radius.min(4.0),
-                AppTheme::rgba(color),
-            );
+            ui.painter()
+                .rect_filled(rect, theme.button_radius.min(4.0), AppTheme::rgba(color));
             ui.painter().rect_stroke(
                 rect,
                 theme.button_radius.min(4.0),
@@ -313,14 +289,8 @@ pub(super) fn project_settings(ui: &mut Ui, editor: &mut Editor, theme: &AppThem
             );
         }
     });
-    let preset = project_theme
-        .preset_name()
-        .unwrap_or("Пользовательская");
-    ui.label(
-        RichText::new(preset)
-            .size(10.5)
-            .color(theme.text_color()),
-    );
+    let preset = project_theme.preset_name().unwrap_or("Пользовательская");
+    ui.label(RichText::new(preset).size(10.5).color(theme.text_color()));
     hint(
         ui,
         "Тема проекта применяется из окна «🎨 Тема». При сохранении проекта туда попадёт активная тема.",
@@ -352,11 +322,7 @@ fn heading(ui: &mut Ui, text: &str, theme: &AppTheme) {
 }
 
 fn labeled_text(ui: &mut Ui, label: &str, value: &mut String, theme: &AppTheme) -> bool {
-    ui.label(
-        RichText::new(label)
-            .size(10.5)
-            .color(theme.muted_color()),
-    );
+    ui.label(RichText::new(label).size(10.5).color(theme.muted_color()));
     ui.add(TextEdit::singleline(value).desired_width(f32::INFINITY))
         .changed()
 }
@@ -370,11 +336,7 @@ fn drag_f32(
     theme: &AppTheme,
 ) -> bool {
     ui.horizontal(|ui| {
-        ui.label(
-            RichText::new(label)
-                .size(10.5)
-                .color(theme.muted_color()),
-        );
+        ui.label(RichText::new(label).size(10.5).color(theme.muted_color()));
         ui.add(DragValue::new(value).range(range).speed(speed))
             .changed()
     })
@@ -383,11 +345,7 @@ fn drag_f32(
 
 fn color_field(ui: &mut Ui, label: &str, value: &mut [u8; 4], theme: &AppTheme) -> bool {
     ui.horizontal(|ui| {
-        ui.label(
-            RichText::new(label)
-                .size(10.5)
-                .color(theme.muted_color()),
-        );
+        ui.label(RichText::new(label).size(10.5).color(theme.muted_color()));
         let mut color = AppTheme::rgba(*value);
         let response = ui.color_edit_button_srgba(&mut color);
         let changed = response.changed();
@@ -411,11 +369,7 @@ fn color_field(ui: &mut Ui, label: &str, value: &mut [u8; 4], theme: &AppTheme) 
 }
 
 fn asset_kind_combo(ui: &mut Ui, kind: &mut AssetKind, theme: &AppTheme) -> bool {
-    ui.label(
-        RichText::new("Тип")
-            .size(10.5)
-            .color(theme.muted_color()),
-    );
+    ui.label(RichText::new("Тип").size(10.5).color(theme.muted_color()));
     let mut changed = false;
     ComboBox::from_id_salt("asset_kind")
         .selected_text(kind_label(kind))

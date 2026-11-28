@@ -1,6 +1,4 @@
-use eframe::egui::{
-    ComboBox, DragValue, RichText, Slider, TextEdit, Ui,
-};
+use eframe::egui::{ComboBox, DragValue, RichText, Slider, TextEdit, Ui};
 
 use crate::editor::{AddTarget, Editor, StepPath};
 use crate::model::{AssetKind, ChoiceOption, CmpOp, Step, VarOp};
@@ -58,15 +56,7 @@ pub(super) fn show(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme, path: &St
         } => {
             changed |= asset_combo(ui, "step_bg_asset", asset, &backgrounds, "Фон", theme);
             changed |= transition_combo(ui, "step_bg_transition", transition);
-            changed |= drag_f32(
-                ui,
-                "Длительность",
-                duration,
-                0.0..=10.0,
-                0.05,
-                " с",
-                theme,
-            );
+            changed |= drag_f32(ui, "Длительность", duration, 0.0..=10.0, 0.05, " с", theme);
             if backgrounds.is_empty() {
                 hint(ui, "Сначала импортируйте фон в левой панели.", theme);
             }
@@ -108,10 +98,7 @@ pub(super) fn show(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme, path: &St
                 }
             });
         }
-        Step::Say {
-            character_id,
-            text,
-        } => {
+        Step::Say { character_id, text } => {
             changed |= character_combo(ui, character_id, &characters, theme);
             ui.add_space(4.0);
             ui.label(
@@ -151,10 +138,7 @@ pub(super) fn show(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme, path: &St
             for (index, option) in options.iter_mut().enumerate() {
                 card(ui, theme, &format!("Вариант {}", index + 1), |ui| {
                     changed |= ui
-                        .add(
-                            TextEdit::singleline(&mut option.text)
-                                .desired_width(f32::INFINITY),
-                        )
+                        .add(TextEdit::singleline(&mut option.text).desired_width(f32::INFINITY))
                         .changed();
 
                     let mut has_var = option.set_var.is_some();
@@ -167,9 +151,7 @@ pub(super) fn show(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme, path: &St
                             changed |= ui
                                 .add(TextEdit::singleline(name).desired_width(110.0))
                                 .changed();
-                            changed |= ui
-                                .add(DragValue::new(value).speed(1.0))
-                                .changed();
+                            changed |= ui.add(DragValue::new(value).speed(1.0)).changed();
                         });
                     }
 
@@ -210,9 +192,7 @@ pub(super) fn show(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme, path: &St
                         .size(10.5)
                         .color(theme.muted_color()),
                 );
-                changed |= ui
-                    .add(DragValue::new(value).speed(1.0))
-                    .changed();
+                changed |= ui.add(DragValue::new(value).speed(1.0)).changed();
             });
         }
         Step::Condition {
@@ -237,9 +217,7 @@ pub(super) fn show(ui: &mut Ui, editor: &mut Editor, theme: &AppTheme, path: &St
                         .size(10.5)
                         .color(theme.muted_color()),
                 );
-                changed |= ui
-                    .add(DragValue::new(value).speed(1.0))
-                    .changed();
+                changed |= ui.add(DragValue::new(value).speed(1.0)).changed();
             });
             ui.add_space(6.0);
             branch_summary(ui, "then", then_branch.len(), theme);
@@ -364,11 +342,7 @@ fn asset_combo(
     label: &str,
     theme: &AppTheme,
 ) -> bool {
-    ui.label(
-        RichText::new(label)
-            .size(10.5)
-            .color(theme.muted_color()),
-    );
+    ui.label(RichText::new(label).size(10.5).color(theme.muted_color()));
     let mut changed = false;
     let selected = if current.is_empty() {
         "(не выбран)".to_owned()
@@ -379,7 +353,10 @@ fn asset_combo(
         .selected_text(selected)
         .width(ui.available_width())
         .show_ui(ui, |ui| {
-            if ui.selectable_label(current.is_empty(), "(не выбран)").clicked() {
+            if ui
+                .selectable_label(current.is_empty(), "(не выбран)")
+                .clicked()
+            {
                 current.clear();
                 changed = true;
             }
@@ -420,7 +397,10 @@ fn character_combo(
         .selected_text(selected)
         .width(ui.available_width())
         .show_ui(ui, |ui| {
-            if ui.selectable_label(current.is_empty(), "Рассказчик").clicked() {
+            if ui
+                .selectable_label(current.is_empty(), "Рассказчик")
+                .clicked()
+            {
                 current.clear();
                 changed = true;
             }
@@ -518,11 +498,7 @@ fn drag_f32(
     theme: &AppTheme,
 ) -> bool {
     ui.horizontal(|ui| {
-        ui.label(
-            RichText::new(label)
-                .size(10.5)
-                .color(theme.muted_color()),
-        );
+        ui.label(RichText::new(label).size(10.5).color(theme.muted_color()));
         ui.add(
             DragValue::new(value)
                 .range(range)

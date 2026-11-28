@@ -71,12 +71,7 @@ pub fn show(
     draw_pill(&painter, canvas_rect, theme);
 }
 
-fn canvas_header(
-    ui: &mut Ui,
-    theme: &AppTheme,
-    mode: EditorMode,
-    show_grid: &mut bool,
-) {
+fn canvas_header(ui: &mut Ui, theme: &AppTheme, mode: EditorMode, show_grid: &mut bool) {
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(3.0, 13.0), Sense::hover());
         ui.painter().rect_filled(
@@ -103,11 +98,7 @@ fn canvas_header(
                     .size(10.5)
                     .color(theme.muted_color()),
             );
-            ui.label(
-                RichText::new("16:9")
-                    .size(10.0)
-                    .color(theme.muted_color()),
-            );
+            ui.label(RichText::new("16:9").size(10.0).color(theme.muted_color()));
         });
     });
 }
@@ -134,20 +125,9 @@ pub(super) fn draw_selected(painter: &egui::Painter, rect: Rect, theme: &AppThem
     );
 }
 
-pub(super) fn draw_missing(
-    painter: &egui::Painter,
-    rect: Rect,
-    name: &str,
-    theme: &AppTheme,
-) {
+pub(super) fn draw_missing(painter: &egui::Painter, rect: Rect, name: &str, theme: &AppTheme) {
     painter.rect_filled(rect, Rounding::same(3.0), Color32::from_black_alpha(26));
-    dashed_rect(
-        painter,
-        rect,
-        Color32::from_rgb(0xef, 0x44, 0x44),
-        6.0,
-        4.0,
-    );
+    dashed_rect(painter, rect, Color32::from_rgb(0xef, 0x44, 0x44), 6.0, 4.0);
     painter.text(
         rect.center(),
         Align2::CENTER_CENTER,
@@ -165,7 +145,14 @@ pub(super) fn dashed_rect(
     gap: f32,
 ) {
     let stroke = Stroke::new(1.3_f32, color);
-    dashed_line(painter, rect.left_top(), rect.right_top(), dash, gap, stroke);
+    dashed_line(
+        painter,
+        rect.left_top(),
+        rect.right_top(),
+        dash,
+        gap,
+        stroke,
+    );
     dashed_line(
         painter,
         rect.right_top(),
@@ -285,22 +272,13 @@ fn draw_corners(painter: &egui::Painter, rect: Rect, theme: &AppTheme) {
         (rect.left_bottom(), 1.0, -1.0),
         (rect.right_bottom(), -1.0, -1.0),
     ] {
-        painter.line_segment(
-            [corner, corner + vec2(horizontal * len, 0.0)],
-            stroke,
-        );
-        painter.line_segment(
-            [corner, corner + vec2(0.0, vertical * len)],
-            stroke,
-        );
+        painter.line_segment([corner, corner + vec2(horizontal * len, 0.0)], stroke);
+        painter.line_segment([corner, corner + vec2(0.0, vertical * len)], stroke);
     }
 }
 
 fn draw_pill(painter: &egui::Painter, canvas: Rect, theme: &AppTheme) {
-    let pill = Rect::from_min_size(
-        canvas.left_top() + vec2(10.0, 10.0),
-        vec2(142.0, 23.0),
-    );
+    let pill = Rect::from_min_size(canvas.left_top() + vec2(10.0, 10.0), vec2(142.0, 23.0));
     painter.rect(
         pill,
         Rounding::same(4.0),
