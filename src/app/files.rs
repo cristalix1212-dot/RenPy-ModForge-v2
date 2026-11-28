@@ -6,6 +6,7 @@ use eframe::egui::Context;
 
 use crate::editor::{Editor, EditorMode};
 use crate::io;
+use crate::packager;
 use crate::renpy_import;
 
 use super::App;
@@ -16,6 +17,7 @@ pub(super) enum FileAction {
     SaveProject,
     ImportRenpy,
     ExportZip,
+    BuildGameExe,
     ExportTheme,
     ImportTheme,
 }
@@ -58,6 +60,7 @@ impl App {
             FileAction::SaveProject => io::spawn_project_save(ctx.clone()),
             FileAction::ImportRenpy => io::spawn_renpy_folder(ctx.clone()),
             FileAction::ExportZip => io::spawn_zip_save(ctx.clone()),
+            FileAction::BuildGameExe => io::spawn_game_save(ctx.clone()),
             FileAction::ExportTheme => io::spawn_theme_save(ctx.clone()),
             FileAction::ImportTheme => io::spawn_theme_open(ctx.clone()),
         };
@@ -71,6 +74,7 @@ impl App {
             FileAction::SaveProject => self.save_project(&path),
             FileAction::ImportRenpy => self.import_renpy(&path),
             FileAction::ExportZip => self.export_zip(&path),
+            FileAction::BuildGameExe => self.build_game_exe(&path),
             FileAction::ExportTheme => self.export_theme(&path),
             FileAction::ImportTheme => self.import_theme(&path, ctx),
         }
@@ -88,6 +92,21 @@ impl App {
                 self.error = None;
                 self.editor.status = Some(format!(
                     "Ren'Py импортирован: {steps} шагов, {assets} ассетов"
+                ));
+            }
+            Err(err) => self.error = Some(err),
+        }
+    }
+
+    fn build_game_exe(&mut self, path: &std::path::Path) {
+        match packager::build_game_exe(path, &self.editor.project, &self.editor.asset_sources) {
+            Ok(report) => {
+                self.error = None;
+                self.editor.status = Some(format!(
+                    "Игра собрана: {} ({:.1} МБ, {} ассетов)",
+                    report.path.display(),
+                    report.bytes as f64 / (1024.0 * 1024.0),
+                    report.assets
                 ));
             }
             Err(err) => self.error = Some(err),

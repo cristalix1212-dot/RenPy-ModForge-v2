@@ -11,9 +11,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::model::{
-    Asset, AssetKind, Character, MenuButton, Project, Step,
-};
+use crate::model::{Asset, AssetKind, Character, MenuButton, Project, Step};
 use crate::theme::AppTheme;
 use crate::translit::AssetPlan;
 
@@ -34,9 +32,8 @@ pub fn import_project(path: &Path) -> Result<(Project, Vec<Option<PathBuf>>), St
 
     let mut all_lines = Vec::new();
     for file in &files {
-        let content = fs::read_to_string(file).map_err(|err| {
-            format!("Не удалось прочитать {}: {err}", file.display())
-        })?;
+        let content = fs::read_to_string(file)
+            .map_err(|err| format!("Не удалось прочитать {}: {err}", file.display()))?;
         all_lines.extend(content.lines().map(str::to_owned));
     }
 
@@ -50,10 +47,15 @@ pub fn import_project(path: &Path) -> Result<(Project, Vec<Option<PathBuf>>), St
     parse_gui(&all_lines, &mut project);
 
     let mut image_defs = parse_image_defs(&all_lines);
+    for def in scan_images(&game_dir) {
+        if !image_defs.iter().any(|existing| existing.name == def.name) {
+            image_defs.push(def);
+        }
+    }
     let mut audio_defs = parse_audio_defs(&all_lines);
     let usage = collect_usage(&all_lines);
     let scene_names = collect_scene_names(&all_lines, &image_defs);
-    let font_def = parse_font(&all_lines);
+    let font_def = parse_font(&all_lines).or_else(|| find_font(&game_dir));
 
     // Audio files referenced directly by `play music "..."`.
     for path in &usage.music_paths {
@@ -405,6 +407,57 @@ fn parse_font(lines: &[String]) -> Option<Def> {
     None
 }
 
+fn scan_images(game_dir: &Path) -> Vec<Def> {
+    let mut defs = Vec::new();
+    collect_media(
+        &game_dir.join("images"),
+        game_dir,
+        &["png", "jpg", "jpeg", "webp"],
+        &mut defs,
+    );
+    defs
+}
+
+fn find_font(game_dir: &Path) -> Option<Def> {
+    let mut defs = Vec::new();
+    collect_media(game_dir, game_dir, &["ttf", "otf"], &mut defs);
+    defs.into_iter().next()
+}
+
+fn collect_media(dir: &Path, root: &Path, extensions: &[&str], out: &mut Vec<Def>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_media(&path, root, extensions, out);
+            continue;
+        }
+        let Some(extension) = path.extension().and_then(|value| value.to_str()) else {
+            continue;
+        };
+        if !extensions
+            .iter()
+            .any(|wanted| wanted.eq_ignore_ascii_case(extension))
+        {
+            continue;
+        }
+        let Some(name) = path.file_stem().and_then(|value| value.to_str()) else {
+            continue;
+        };
+        let relative = path
+            .strip_prefix(root)
+            .unwrap_or(&path)
+            .to_string_lossy()
+            .replace('\\', "/");
+        out.push(Def {
+            name: name.to_owned(),
+            path: relative,
+        });
+    }
+}
+
 fn add_asset(
     project: &mut Project,
     game_dir: &Path,
@@ -622,7 +675,10 @@ label start:\n\
             .assets
             .iter()
             .any(|asset| asset.kind == AssetKind::Background));
-        assert!(project.steps.iter().any(|step| matches!(step, Step::StopMusic)));
+        assert!(project
+            .steps
+            .iter()
+            .any(|step| matches!(step, Step::StopMusic)));
         assert!(sources.iter().any(Option::is_some));
 
         let _ = fs::remove_dir_all(&base);
@@ -631,10 +687,9 @@ label start:\n\
     #[test]
     fn example_project_uses_every_step_twice_and_roundtrips() {
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        let (project, sources) = crate::io::load_project(
-            &root.join("examples/test_novel.modforge"),
-        )
-        .expect("load example");
+        let (project, sources) =
+            crate::io::load_project(&root.join("examples/test_novel.modforge"))
+                .expect("load example");
         let mut counts = [0usize; 11];
         count_steps(&project.steps, &mut counts);
         assert!(
@@ -671,9 +726,21 @@ label start:\n\
         assert!(imported.steps.len() >= project.steps.len());
         assert_eq!(imported.characters.len(), project.characters.len());
         assert_eq!(imported.assets.len(), project.assets.len());
-        assert!(imported_sources.iter().filter(|source| source.is_some()).count() >= 7);
-        assert!(imported.steps.iter().any(|step| matches!(step, Step::StopMusic)));
-        assert!(imported.steps.iter().any(|step| matches!(step, Step::Music { .. })));
+        assert!(
+            imported_sources
+                .iter()
+                .filter(|source| source.is_some())
+                .count()
+                >= 7
+        );
+        assert!(imported
+            .steps
+            .iter()
+            .any(|step| matches!(step, Step::StopMusic)));
+        assert!(imported
+            .steps
+            .iter()
+            .any(|step| matches!(step, Step::Music { .. })));
         assert_eq!(
             imported.gui.main_menu_buttons.len(),
             project.gui.main_menu_buttons.len()

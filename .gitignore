@@ -1,4 +1,5 @@
 /target/
+/dist/
 /renpy-test/
 /renpy-sdk/
 /renpy-sdk.zip

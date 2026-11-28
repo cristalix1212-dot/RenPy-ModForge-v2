@@ -23,96 +23,114 @@ pub(super) fn show(
         .default_size([1280.0, 860.0])
         .min_width(760.0)
         .show(ctx, |ui| {
-            player_controls(ui, player, audio, theme);
-            ui.add_space(6.0);
+            contents(ui, player, ctx, audio, theme);
+        });
+}
 
-            let available = ui.available_size();
-            let max_height = (available.y - 160.0).max(180.0);
-            let stage_width = available.x.min(max_height * 16.0 / 9.0);
-            let stage_height = stage_width * 9.0 / 16.0;
-            let stage = ui
-                .vertical_centered(|ui| {
-                    ui.allocate_exact_size(vec2(stage_width, stage_height), Sense::hover())
-                        .0
-                })
-                .inner;
-
-            let response = ui.interact(
-                stage,
-                ui.id().with("player_stage"),
-                Sense::click(),
-            );
-            if response.clicked() {
-                player.click(audio);
-            }
-            if response.hovered() && !matches!(player.phase, Phase::Choice | Phase::Finished) {
-                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-            }
-
-            draw_stage(ui, player, ctx, stage);
-
-            if player.phase == Phase::Choice {
-                draw_choices(ui, player, audio, theme);
-            }
-            if player.phase == Phase::Finished {
-                ui.add_space(4.0);
-                ui.horizontal(|ui| {
-                    if ui.button("↻ Начать заново").clicked() {
-                        player.restart(audio);
-                    }
-                });
-            }
-
-            ui.add_space(4.0);
-            if let Some(status) = player.status.clone() {
+pub(super) fn game(
+    player: &mut Player,
+    ctx: &egui::Context,
+    audio: &mut AudioEngine,
+    theme: &AppTheme,
+) {
+    egui::CentralPanel::default()
+        .frame(egui::Frame::none().fill(theme.canvas_color()))
+        .show(ctx, |ui| {
+            ui.vertical_centered(|ui| {
+                ui.add_space(8.0);
                 ui.label(
-                    RichText::new(status)
-                        .size(10.0)
+                    RichText::new(&player.project.name)
+                        .size(12.0)
                         .color(theme.muted_color()),
                 );
-            }
-
-            egui::CollapsingHeader::new(
-                RichText::new("Сохранения · слоты 1–6")
-                    .size(11.0)
-                    .color(theme.text_color()),
-            )
-            .id_salt("player_saves")
-            .default_open(false)
-            .show(ui, |ui| {
-                egui::Grid::new("player_slots")
-                    .num_columns(3)
-                    .spacing([10.0, 5.0])
-                    .show(ui, |ui| {
-                        for slot in 1..=6 {
-                            ui.label(
-                                RichText::new(format!("Слот {slot}"))
-                                    .size(10.0)
-                                    .color(theme.muted_color()),
-                            );
-                            if ui.small_button("Сохранить").clicked() {
-                                if let Err(err) = player.save_slot(slot) {
-                                    player.status = Some(err);
-                                }
-                            }
-                            if ui.small_button("Загрузить").clicked() {
-                                if let Err(err) = player.load_slot(slot, audio) {
-                                    player.status = Some(err);
-                                }
-                            }
-                            ui.end_row();
-                        }
-                    });
+                contents(ui, player, ctx, audio, theme);
             });
         });
 }
 
-fn player_controls(
+fn contents(
     ui: &mut Ui,
     player: &mut Player,
+    ctx: &egui::Context,
     audio: &mut AudioEngine,
     theme: &AppTheme,
 ) {
+    player_controls(ui, player, audio, theme);
+    ui.add_space(6.0);
+
+    let available = ui.available_size();
+    let max_height = (available.y - 160.0).max(180.0);
+    let stage_width = available.x.min(max_height * 16.0 / 9.0);
+    let stage_height = stage_width * 9.0 / 16.0;
+    let stage = ui
+        .vertical_centered(|ui| {
+            ui.allocate_exact_size(vec2(stage_width, stage_height), Sense::hover())
+                .0
+        })
+        .inner;
+
+    let response = ui.interact(stage, ui.id().with("player_stage"), Sense::click());
+    if response.clicked() {
+        player.click(audio);
+    }
+    if response.hovered() && !matches!(player.phase, Phase::Choice | Phase::Finished) {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+    }
+
+    draw_stage(ui, player, ctx, stage);
+
+    if player.phase == Phase::Choice {
+        draw_choices(ui, player, audio, theme);
+    }
+    if player.phase == Phase::Finished {
+        ui.add_space(4.0);
+        ui.horizontal(|ui| {
+            if ui.button("↻ Начать заново").clicked() {
+                player.restart(audio);
+            }
+        });
+    }
+
+    ui.add_space(4.0);
+    if let Some(status) = player.status.clone() {
+        ui.label(RichText::new(status).size(10.0).color(theme.muted_color()));
+    }
+
+    egui::CollapsingHeader::new(
+        RichText::new("Сохранения · слоты 1–6")
+            .size(11.0)
+            .color(theme.text_color()),
+    )
+    .id_salt("player_saves")
+    .default_open(false)
+    .show(ui, |ui| {
+        egui::Grid::new("player_slots")
+            .num_columns(3)
+            .spacing([10.0, 5.0])
+            .show(ui, |ui| {
+                for slot in 1..=6 {
+                    ui.label(
+                        RichText::new(format!("Слот {slot}"))
+                            .size(10.0)
+                            .color(theme.muted_color()),
+                    );
+                    if ui.small_button("Сохранить").clicked() {
+                        if let Err(err) = player.save_slot(slot) {
+                            player.status = Some(err);
+                        }
+                    }
+                    if ui.small_button("Загрузить").clicked() {
+                        if let Err(err) = player.load_slot(slot, audio) {
+                            player.status = Some(err);
+                        }
+                    }
+                    ui.end_row();
+                }
+            });
+    });
+}
+
+fn player_controls(ui: &mut Ui, player: &mut Player, audio: &mut AudioEngine, theme: &AppTheme) {
     ui.horizontal_wrapped(|ui| {
         let back = ui.add_enabled(
             player.can_back(),
@@ -258,10 +276,7 @@ fn draw_say_box(
             rect.left_top() + vec2(28.0 * scale, 16.0 * scale),
             Align2::LEFT_TOP,
             speaker,
-            FontId::new(
-                (say.font_size + 4.0).max(10.0) * scale,
-                display_family(),
-            ),
+            FontId::new((say.font_size + 4.0).max(10.0) * scale, display_family()),
             theme.accent_color(),
         );
     }
@@ -270,7 +285,10 @@ fn draw_say_box(
     let wrap_width = (rect.width() - 56.0 * scale).max(40.0);
     let galley = painter.layout(
         player.typer.visible().to_owned(),
-        FontId::new(say.font_size.max(8.0) * scale, egui::FontFamily::Proportional),
+        FontId::new(
+            say.font_size.max(8.0) * scale,
+            egui::FontFamily::Proportional,
+        ),
         text_color,
         wrap_width,
     );

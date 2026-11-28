@@ -24,6 +24,7 @@ enum DialogKind {
     ProjectOpen,
     ProjectSave,
     ZipSave,
+    GameSave,
     ThemeOpen,
     ThemeSave,
     RenpyFolder,
@@ -43,6 +44,10 @@ pub fn spawn_project_save(ctx: Context) -> Receiver<Option<PathBuf>> {
 
 pub fn spawn_zip_save(ctx: Context) -> Receiver<Option<PathBuf>> {
     spawn_path_dialog(ctx, DialogKind::ZipSave)
+}
+
+pub fn spawn_game_save(ctx: Context) -> Receiver<Option<PathBuf>> {
+    spawn_path_dialog(ctx, DialogKind::GameSave)
 }
 
 pub fn spawn_theme_open(ctx: Context) -> Receiver<Option<PathBuf>> {
@@ -99,6 +104,14 @@ fn spawn_path_dialog(ctx: Context, kind: DialogKind) -> Receiver<Option<PathBuf>
                 true,
                 false,
             ),
+            DialogKind::GameSave => (
+                rfd::AsyncFileDialog::new()
+                    .set_title("Собрать игру в .exe")
+                    .set_file_name("RenPyGame.exe")
+                    .add_filter("Windows executable", &["exe"]),
+                true,
+                false,
+            ),
             DialogKind::ThemeOpen => (
                 rfd::AsyncFileDialog::new()
                     .set_title("Импорт темы")
@@ -115,8 +128,7 @@ fn spawn_path_dialog(ctx: Context, kind: DialogKind) -> Receiver<Option<PathBuf>
                 false,
             ),
             DialogKind::RenpyFolder => (
-                rfd::AsyncFileDialog::new()
-                    .set_title("Выберите папку Ren'Py проекта (с game/)"),
+                rfd::AsyncFileDialog::new().set_title("Выберите папку Ren'Py проекта (с game/)"),
                 false,
                 true,
             ),
@@ -181,9 +193,8 @@ pub fn save_project(
 
         let destination = sidecar.join(relative);
         if let Some(parent) = destination.parent() {
-            fs::create_dir_all(parent).map_err(|err| {
-                format!("Не удалось создать папку для ассетов: {err}")
-            })?;
+            fs::create_dir_all(parent)
+                .map_err(|err| format!("Не удалось создать папку для ассетов: {err}"))?;
         }
         if same_file(source, &destination) {
             report.copied_assets += 1;
@@ -207,14 +218,11 @@ pub fn save_project(
     Ok(report)
 }
 
-pub fn load_project(
-    path: &Path,
-) -> Result<(Project, Vec<Option<PathBuf>>), String> {
+pub fn load_project(path: &Path) -> Result<(Project, Vec<Option<PathBuf>>), String> {
     let raw = fs::read_to_string(path)
         .map_err(|err| format!("Не удалось прочитать {}: {err}", path.display()))?;
-    let project: Project = serde_json::from_str(&raw).map_err(|err| {
-        format!("Файл .modforge повреждён или имеет неверный формат:\n{err}")
-    })?;
+    let project: Project = serde_json::from_str(&raw)
+        .map_err(|err| format!("Файл .modforge повреждён или имеет неверный формат:\n{err}"))?;
 
     let sidecar = sidecar_dir(path);
     let sources = project
@@ -233,15 +241,13 @@ pub fn load_project(
 pub fn save_theme(path: &Path, theme: &AppTheme) -> Result<(), String> {
     let json = serde_json::to_string_pretty(theme)
         .map_err(|err| format!("Не удалось сериализовать тему: {err}"))?;
-    fs::write(path, json)
-        .map_err(|err| format!("Не удалось записать тему: {err}"))
+    fs::write(path, json).map_err(|err| format!("Не удалось записать тему: {err}"))
 }
 
 pub fn load_theme(path: &Path) -> Result<AppTheme, String> {
-    let raw = fs::read_to_string(path)
-        .map_err(|err| format!("Не удалось прочитать тему: {err}"))?;
-    serde_json::from_str(&raw)
-        .map_err(|err| format!("Файл темы повреждён: {err}"))
+    let raw =
+        fs::read_to_string(path).map_err(|err| format!("Не удалось прочитать тему: {err}"))?;
+    serde_json::from_str(&raw).map_err(|err| format!("Файл темы повреждён: {err}"))
 }
 
 pub fn export_zip(
@@ -250,8 +256,7 @@ pub fn export_zip(
     sources: &[Option<PathBuf>],
 ) -> Result<ZipReport, String> {
     let generated = generator::generate(project);
-    let file = File::create(path)
-        .map_err(|err| format!("Не удалось создать ZIP: {err}"))?;
+    let file = File::create(path).map_err(|err| format!("Не удалось создать ZIP: {err}"))?;
     let mut writer = ZipWriter::new(file);
     let options = SimpleFileOptions::default()
         .compression_method(CompressionMethod::Deflated)
@@ -376,12 +381,7 @@ mod tests {
             ..Default::default()
         };
         let project_path = base.join("demo.modforge");
-        let report = save_project(
-            &project_path,
-            &project,
-            &[Some(source)],
-        )
-        .expect("save project");
+        let report = save_project(&project_path, &project, &[Some(source)]).expect("save project");
         assert_eq!(report.copied_assets, 1);
         assert!(project_path.is_file());
         assert!(base.join("demo_assets/images/bg.png").is_file());

@@ -15,32 +15,7 @@ pub(super) fn parse_script(
     image_defs: &[Def],
     audio_defs: &[Def],
 ) -> Vec<Step> {
-    let Some(start_index) = all_lines
-        .iter()
-        .position(|line| line.trim().starts_with("label start:"))
-    else {
-        return Vec::new();
-    };
-    let base = indent_of(&all_lines[start_index]);
-    let mut lines = Vec::new();
-    for raw in &all_lines[start_index + 1..] {
-        let indent = indent_of(raw);
-        let text = raw.trim();
-        if indent <= base && text.starts_with("label ") {
-            break;
-        }
-        if text.is_empty() || text.starts_with('#') {
-            continue;
-        }
-        lines.push(Line {
-            indent,
-            text: text.to_owned(),
-        });
-    }
-    if lines.is_empty() {
-        return Vec::new();
-    }
-
+    let labels = collect_labels(all_lines);
     let mut names = image_defs
         .iter()
         .map(|def| def.name.clone())
@@ -53,18 +28,88 @@ pub(super) fn parse_script(
     let context = Context {
         image_names: names,
         audio_by_path,
+        labels,
     };
-    let mut index = 0;
-    let base = lines[0].indent;
-    parse_block(&lines, &mut index, base, &context)
+    let mut stack = Vec::new();
+    let mut menu_counter = 0;
+    parse_label("start", &context, &mut stack, &mut menu_counter)
 }
 
 struct Context {
     image_names: Vec<String>,
     audio_by_path: HashMap<String, String>,
+    labels: HashMap<String, Vec<Line>>,
 }
 
-fn parse_block(lines: &[Line], index: &mut usize, base: usize, ctx: &Context) -> Vec<Step> {
+fn collect_labels(all_lines: &[String]) -> HashMap<String, Vec<Line>> {
+    let mut labels = HashMap::new();
+    let mut index = 0;
+    while index < all_lines.len() {
+        let raw = &all_lines[index];
+        let indent = indent_of(raw);
+        let text = raw.trim();
+        if indent == 0 && text.starts_with("label ") && text.ends_with(':') {
+            let name = text[6..text.len() - 1].trim().to_owned();
+            index += 1;
+            let mut block = Vec::new();
+            while index < all_lines.len() {
+                let raw = &all_lines[index];
+                let line_indent = indent_of(raw);
+                let line_text = raw.trim();
+                if line_indent <= indent && line_text.starts_with("label ") {
+                    break;
+                }
+                if !line_text.is_empty() && !line_text.starts_with('#') {
+                    block.push(Line {
+                        indent: line_indent,
+                        text: line_text.to_owned(),
+                    });
+                }
+                index += 1;
+            }
+            labels.insert(name, block);
+        } else {
+            index += 1;
+        }
+    }
+    labels
+}
+
+fn parse_label(
+    name: &str,
+    ctx: &Context,
+    stack: &mut Vec<String>,
+    menu_counter: &mut usize,
+) -> Vec<Step> {
+    if stack.iter().any(|current| current == name) {
+        return vec![Step::Raw {
+            code: format!("# цикл jump {name}"),
+        }];
+    }
+    let Some(lines) = ctx.labels.get(name) else {
+        return vec![Step::Raw {
+            code: format!("# неизвестная метка {name}"),
+        }];
+    };
+    if lines.is_empty() {
+        return Vec::new();
+    }
+    stack.push(name.to_owned());
+    let mut index = 0;
+    let base = lines[0].indent;
+    let steps = parse_block(lines, &mut index, base, ctx, stack, menu_counter);
+    stack.pop();
+    steps
+}
+
+fn parse_block(
+    lines: &[Line],
+    index: &mut usize,
+    base: usize,
+    ctx: &Context,
+    stack: &mut Vec<String>,
+    menu_counter: &mut usize,
+) -> Vec<Step> {
     let mut steps = Vec::new();
     while *index < lines.len() {
         let line = &lines[*index];
@@ -80,13 +125,26 @@ fn parse_block(lines: &[Line], index: &mut usize, base: usize, ctx: &Context) ->
             break;
         }
 
+        if let Some(target) = line.text.strip_prefix("jump ") {
+            *index += 1;
+            let target = target.trim().trim_matches('"');
+            if ctx.labels.contains_key(target) {
+                steps.extend(parse_label(target, ctx, stack, menu_counter));
+            } else {
+                steps.push(Step::Raw {
+                    code: format!("jump {target}"),
+                });
+            }
+            continue;
+        }
+
         if line.text == "menu:" {
-            steps.push(parse_menu(lines, index, base));
+            steps.extend(parse_menu(lines, index, base, ctx, stack, menu_counter));
             continue;
         }
         if line.text.starts_with("if ") && line.text.ends_with(':') {
             let start = *index;
-            if let Some(step) = parse_if(lines, index, base, ctx) {
+            if let Some(step) = parse_if(lines, index, base, ctx, stack, menu_counter) {
                 steps.push(step);
             } else {
                 *index = start;
@@ -178,19 +236,31 @@ fn parse_block(lines: &[Line], index: &mut usize, base: usize, ctx: &Context) ->
     steps
 }
 
-fn parse_menu(lines: &[Line], index: &mut usize, base: usize) -> Step {
+fn parse_menu(
+    lines: &[Line],
+    index: &mut usize,
+    base: usize,
+    ctx: &Context,
+    stack: &mut Vec<String>,
+    menu_counter: &mut usize,
+) -> Vec<Step> {
     let original = lines[*index].text.clone();
     *index += 1;
     let mut prompt = String::new();
     let mut options = Vec::new();
+    let mut branches = Vec::new();
 
     if *index < lines.len() && lines[*index].indent > base {
         let line = &lines[*index];
-        if line.text.starts_with('"') && !line.text.ends_with(':') {
+        if line.text.contains('"') && !line.text.ends_with(':') {
             prompt = super::quoted(&line.text).unwrap_or_default();
             *index += 1;
         }
     }
+
+    let branch_var = format!("__import_menu_{}", *menu_counter);
+    *menu_counter += 1;
+    let mut option_index = 1i64;
 
     while *index < lines.len() {
         let line = &lines[*index];
@@ -203,38 +273,60 @@ fn parse_menu(lines: &[Line], index: &mut usize, base: usize) -> Step {
         }
         let text = super::quoted(&line.text).unwrap_or_default();
         *index += 1;
-        let mut set_var = None;
-        while *index < lines.len() && lines[*index].indent > option_indent {
-            if let Some(rest) = lines[*index].text.strip_prefix('$') {
-                if let Some(Step::Variable { name, op, value }) = parse_variable(rest) {
-                    if op == VarOp::Set {
-                        set_var = Some((name, value));
-                    }
-                }
-            }
-            *index += 1;
-        }
-        options.push(ChoiceOption { text, set_var });
+        let body_base = child_indent(lines, *index, option_indent);
+        let body = if *index < lines.len() && lines[*index].indent > option_indent {
+            parse_block(lines, index, body_base, ctx, stack, menu_counter)
+        } else {
+            Vec::new()
+        };
+        options.push(ChoiceOption {
+            text,
+            set_var: Some((branch_var.clone(), option_index)),
+        });
+        branches.push((option_index, body));
+        option_index += 1;
     }
+
     if options.is_empty() {
-        Step::Raw { code: original }
-    } else {
-        Step::Choice { prompt, options }
+        return vec![Step::Raw { code: original }];
     }
+    let mut steps = vec![Step::Choice { prompt, options }];
+    steps.extend(build_condition_chain(&branch_var, &branches, 0));
+    steps
 }
 
-fn parse_if(lines: &[Line], index: &mut usize, base: usize, ctx: &Context) -> Option<Step> {
+fn build_condition_chain(var: &str, branches: &[(i64, Vec<Step>)], index: usize) -> Vec<Step> {
+    let Some((value, body)) = branches.get(index) else {
+        return Vec::new();
+    };
+    vec![Step::Condition {
+        var: var.to_owned(),
+        cmp: CmpOp::Eq,
+        value: *value,
+        then_branch: body.clone(),
+        else_branch: build_condition_chain(var, branches, index + 1),
+    }]
+}
+
+fn parse_if(
+    lines: &[Line],
+    index: &mut usize,
+    base: usize,
+    ctx: &Context,
+    stack: &mut Vec<String>,
+    menu_counter: &mut usize,
+) -> Option<Step> {
     let header = lines[*index].text.clone();
     *index += 1;
     let then_base = child_indent(lines, *index, base);
-    let then_branch = parse_block(lines, index, then_base, ctx);
+    let then_branch = parse_block(lines, index, then_base, ctx, stack, menu_counter);
     let else_branch = if *index < lines.len()
         && lines[*index].indent == base
         && lines[*index].text.starts_with("else:")
     {
         *index += 1;
         let else_base = child_indent(lines, *index, base);
-        parse_block(lines, index, else_base, ctx)
+        parse_block(lines, index, else_base, ctx, stack, menu_counter)
     } else {
         Vec::new()
     };
@@ -249,20 +341,29 @@ fn parse_if(lines: &[Line], index: &mut usize, base: usize, ctx: &Context) -> Op
     }
     let rest = header.strip_prefix("if ")?.trim();
     let mut parts = rest.split_whitespace();
-    let var = parts.next()?.to_owned();
-    let op = match parts.next()? {
-        "==" => CmpOp::Eq,
-        "!=" => CmpOp::Ne,
-        "<" => CmpOp::Lt,
-        "<=" => CmpOp::Le,
-        ">" => CmpOp::Gt,
-        ">=" => CmpOp::Ge,
-        _ => return None,
+    let first = parts.next()?;
+    let second = parts.next();
+    let var = first.to_owned();
+    let (cmp, value) = if let Some(op) = second {
+        let cmp = match op {
+            "==" => CmpOp::Eq,
+            "!=" => CmpOp::Ne,
+            "<" => CmpOp::Lt,
+            "<=" => CmpOp::Le,
+            ">" => CmpOp::Gt,
+            ">=" => CmpOp::Ge,
+            _ => return None,
+        };
+        let value = parts.next()?.parse::<i64>().ok()?;
+        (cmp, value)
+    } else if var == "not" {
+        return None;
+    } else {
+        (CmpOp::Eq, 1)
     };
-    let value = parts.next()?.parse::<i64>().ok()?;
     Some(Step::Condition {
         var,
-        cmp: op,
+        cmp,
         value,
         then_branch,
         else_branch,
@@ -280,12 +381,20 @@ fn parse_variable(rest: &str) -> Option<Step> {
     } else {
         return None;
     };
-    let value = value.trim().parse::<i64>().ok()?;
+    let value = parse_int_value(value.trim())?;
     Some(Step::Variable {
         name: name.trim().to_owned(),
         op,
         value,
     })
+}
+
+fn parse_int_value(value: &str) -> Option<i64> {
+    match value {
+        "True" | "true" => Some(1),
+        "False" | "false" => Some(0),
+        _ => value.parse::<i64>().ok(),
+    }
 }
 
 fn parse_say(line: &str) -> Option<Step> {
@@ -329,8 +438,8 @@ fn split_image(rest: &str, ctx: &Context) -> (String, String) {
 }
 
 fn parse_transform(rest: &str) -> (f32, f32, f32, i32) {
-    let x = number_after(rest, "xpos=").unwrap_or(0.0);
-    let y = number_after(rest, "ypos=").unwrap_or(0.0);
+    let x = number_after(rest, "xpos=").unwrap_or(620.0);
+    let y = number_after(rest, "ypos=").unwrap_or(80.0);
     let scale = number_after(rest, "zoom=").unwrap_or(1.0);
     let zorder = rest
         .split("zorder ")
@@ -378,7 +487,13 @@ fn number_after(rest: &str, key: &str) -> Option<f32> {
 fn child_indent(lines: &[Line], index: usize, parent: usize) -> usize {
     lines
         .get(index)
-        .map(|line| if line.indent > parent { line.indent } else { parent + 4 })
+        .map(|line| {
+            if line.indent > parent {
+                line.indent
+            } else {
+                parent + 4
+            }
+        })
         .unwrap_or(parent + 4)
 }
 
@@ -448,6 +563,6 @@ mod tests {
         assert!(matches!(steps[4], Step::Variable { .. }));
         assert!(matches!(steps[5], Step::Condition { .. }));
         assert!(matches!(steps[6], Step::Choice { .. }));
-        assert!(matches!(steps[7], Step::StopMusic));
+        assert!(steps.iter().any(|step| matches!(step, Step::StopMusic)));
     }
 }

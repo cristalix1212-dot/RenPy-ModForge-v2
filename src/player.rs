@@ -173,7 +173,10 @@ impl Player {
             return;
         }
         self.history.pop();
-        let previous = self.history.pop().expect("history has at least two entries");
+        let previous = self
+            .history
+            .pop()
+            .expect("history has at least two entries");
         self.restore_snapshot(previous.clone());
         self.history.push(previous);
         self.sync_music(audio);
@@ -196,6 +199,16 @@ impl Player {
     ) {
         self.tick(ctx);
         ui::show(self, ctx, audio, theme, open);
+    }
+
+    pub fn ui_game(
+        &mut self,
+        ctx: &Context,
+        audio: &mut AudioEngine,
+        theme: &crate::theme::AppTheme,
+    ) {
+        self.tick(ctx);
+        ui::game(self, ctx, audio, theme);
     }
 
     fn execute_until_visible(&mut self, audio: &mut AudioEngine) {
@@ -256,10 +269,7 @@ impl Player {
                         });
                         self.pc += 1;
                     }
-                    Step::Say {
-                        character_id,
-                        text,
-                    } => {
+                    Step::Say { character_id, text } => {
                         self.speaker = speaker_name(&self.project, &character_id);
                         self.typer = Typewriter::new(&text);
                         self.choices = None;
@@ -567,7 +577,6 @@ fn random_percent() -> u8 {
 fn branch_key(pc: usize) -> String {
     format!("__modforge_branch_{pc}")
 }
-
 
 #[cfg(test)]
 mod tests;

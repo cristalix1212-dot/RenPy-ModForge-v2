@@ -27,6 +27,7 @@ pub struct App {
     confirm_new: bool,
     tutorial_open: bool,
     tutorial_step: usize,
+    game_mode: bool,
     audio: AudioEngine,
     player: Option<Player>,
     pending_dialog: Option<PendingDialog>,
@@ -65,6 +66,7 @@ impl App {
             confirm_new: false,
             tutorial_open: false,
             tutorial_step: 0,
+            game_mode: false,
             audio,
             player: None,
             pending_dialog: None,
@@ -84,6 +86,7 @@ impl App {
         let mut start_import_renpy = false;
         let mut start_play = false;
         let mut start_export = false;
+        let mut start_build_exe = false;
         let mut start_tutorial = false;
 
         TopBottomPanel::top("top")
@@ -97,11 +100,7 @@ impl App {
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing.x = 7.0;
 
-                    ui.label(
-                        RichText::new("◆")
-                            .size(17.0)
-                            .color(theme.accent_color()),
-                    );
+                    ui.label(RichText::new("◆").size(17.0).color(theme.accent_color()));
                     ui.label(
                         RichText::new("RenPy ModForge")
                             .family(display_family())
@@ -132,47 +131,27 @@ impl App {
                         });
 
                     ui.separator();
-                    if widgets::controls::toolbar_button(
-                        ui,
-                        "+ Новый",
-                        &theme,
-                        !busy,
-                    )
-                    .on_hover_text("Создать пустой проект")
-                    .clicked()
+                    if widgets::controls::toolbar_button(ui, "+ Новый", &theme, !busy)
+                        .on_hover_text("Создать пустой проект")
+                        .clicked()
                     {
                         start_new = true;
                     }
-                    if widgets::controls::toolbar_button(
-                        ui,
-                        "↑ Открыть",
-                        &theme,
-                        !busy,
-                    )
-                    .on_hover_text("Открыть .modforge")
-                    .clicked()
+                    if widgets::controls::toolbar_button(ui, "↑ Открыть", &theme, !busy)
+                        .on_hover_text("Открыть .modforge")
+                        .clicked()
                     {
                         start_open = true;
                     }
-                    if widgets::controls::toolbar_button(
-                        ui,
-                        "↓ Сохранить",
-                        &theme,
-                        !busy,
-                    )
-                    .on_hover_text("Сохранить .modforge и ассеты")
-                    .clicked()
+                    if widgets::controls::toolbar_button(ui, "↓ Сохранить", &theme, !busy)
+                        .on_hover_text("Сохранить .modforge и ассеты")
+                        .clicked()
                     {
                         start_save = true;
                     }
-                    if widgets::controls::toolbar_button(
-                        ui,
-                        "↻ Ren'Py",
-                        &theme,
-                        !busy,
-                    )
-                    .on_hover_text("Импортировать существующий Ren'Py проект")
-                    .clicked()
+                    if widgets::controls::toolbar_button(ui, "↻ Ren'Py", &theme, !busy)
+                        .on_hover_text("Импортировать существующий Ren'Py проект")
+                        .clicked()
                     {
                         start_import_renpy = true;
                     }
@@ -181,13 +160,11 @@ impl App {
                     mode_switch(ui, &mut selected_mode, &theme);
 
                     ui.separator();
-                    if widgets::controls::primary_button(ui, "🎨 Тема", &theme, !busy)
-                        .clicked()
+                    if widgets::controls::primary_button(ui, "🎨 Тема", &theme, !busy).clicked()
                     {
                         open_theme = true;
                     }
-                    if widgets::controls::toolbar_button(ui, "🎓 Обучение", &theme, !busy)
-                        .clicked()
+                    if widgets::controls::toolbar_button(ui, "🎓 Обучение", &theme, !busy).clicked()
                     {
                         start_tutorial = true;
                     }
@@ -215,6 +192,17 @@ impl App {
                     );
                     if export.clicked() {
                         start_export = true;
+                    }
+                    if widgets::controls::toolbar_button(
+                        ui,
+                        "↓ Собрать .exe",
+                        &theme,
+                        !busy && can_play,
+                    )
+                    .on_hover_text("Собрать одиночный .exe с встроенной игрой")
+                    .clicked()
+                    {
+                        start_build_exe = true;
                     }
 
                     if !self.audio.available() {
@@ -263,6 +251,9 @@ impl App {
         if start_export {
             self.start_dialog(ctx, FileAction::ExportZip);
         }
+        if start_build_exe {
+            self.start_dialog(ctx, FileAction::BuildGameExe);
+        }
     }
 
     fn start_player(&mut self) {
@@ -291,13 +282,7 @@ impl App {
                     .stroke(Stroke::new(1.0_f32, theme.border_color())),
             )
             .show(ctx, |ui| {
-                widgets::canvas::show(
-                    ui,
-                    &mut self.editor,
-                    &theme,
-                    self.mode,
-                    &mut show_grid,
-                );
+                widgets::canvas::show(ui, &mut self.editor, &theme, self.mode, &mut show_grid);
             });
 
         self.show_grid = show_grid;
@@ -319,8 +304,35 @@ impl App {
     }
 }
 
+impl App {
+    pub fn new_game(
+        theme: AppTheme,
+        project: crate::model::Project,
+        sources: Vec<Option<std::path::PathBuf>>,
+    ) -> Self {
+        let mut app = Self::new(theme);
+        app.editor = Editor::from_project(project, sources);
+        app.game_mode = true;
+        app.start_player();
+        app
+    }
+
+    fn game_update(&mut self, ctx: &Context) {
+        if let Some(mut player) = self.player.take() {
+            player.ui_game(ctx, &mut self.audio, &self.theme);
+            self.player = Some(player);
+        } else {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    }
+}
+
 impl eframe::App for App {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+        if self.game_mode {
+            self.game_update(ctx);
+            return;
+        }
         if ctx.input(|input| input.key_pressed(egui::Key::F1)) {
             self.tutorial_open = true;
             self.tutorial_step = 0;
@@ -430,14 +442,8 @@ fn add_step_window(ctx: &Context, editor: &mut Editor, theme: &AppTheme) {
                 .spacing([8.0, 8.0])
                 .show(ui, |ui| {
                     for (index, kind) in StepKind::ALL.into_iter().enumerate() {
-                        if widgets::controls::step_button(
-                            ui,
-                            "",
-                            kind.label(),
-                            theme,
-                            156.0,
-                        )
-                        .clicked()
+                        if widgets::controls::step_button(ui, "", kind.label(), theme, 156.0)
+                            .clicked()
                         {
                             editor.insert_step(&target, kind);
                             close = true;
@@ -518,11 +524,7 @@ fn error_dialog(ctx: &Context, app: &mut App, theme: &AppTheme) {
         .resizable(true)
         .default_width(520.0)
         .show(ctx, |ui| {
-            ui.label(
-                RichText::new(message)
-                    .size(11.5)
-                    .color(theme.text_color()),
-            );
+            ui.label(RichText::new(message).size(11.5).color(theme.text_color()));
             ui.add_space(8.0);
             if ui.button("Закрыть").clicked() {
                 close = true;
